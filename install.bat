@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
-title SA:COOP 0.3.5 + Video Fix — Установка
+title SA:COOP 0.3.5 + Видеофикс + Фикс мышки + Ping Boost
 
 set "REPO_OWNER=nikitosvibecod410"
 set "REPO_NAME=GTA-SA-1.0-SA-COOP-Fix"
@@ -11,15 +11,41 @@ set "DL_URL=https://github.com/%REPO_OWNER%/%REPO_NAME%/releases/latest/download
 set "SRC_DIR=%~dp0"
 if "%SRC_DIR:~-1%"=="\" set "SRC_DIR=%SRC_DIR:~0,-1%"
 
+set "NO_ELEV=0"
+set "ELEV_DONE=0"
+set "ARG_DIR="
+for %%A in (%*) do (
+    if /i "%%~A"=="--no-elevate" set "NO_ELEV=1"
+    if /i "%%~A"=="--elevated" set "ELEV_DONE=1"
+    if exist "%%~A\models\gta3.img" set "ARG_DIR=%%~A"
+)
+
+set "IS_ADMIN=0"
+net session >nul 2>&1
+if not errorlevel 1 (
+    set "IS_ADMIN=1"
+    goto start_ui
+)
+if "%NO_ELEV%"=="1" goto start_ui
+if "%ELEV_DONE%"=="1" goto start_ui
+
+set "SA_SELF=%~f0"
+set "SA_ARG=%ARG_DIR%"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "try { $a=@('--elevated'); if($env:SA_ARG){ $a += ('\"' + $env:SA_ARG + '\"') }; Start-Process -FilePath $env:SA_SELF -ArgumentList $a -Verb RunAs; exit 0 } catch { exit 1 }" >nul 2>&1
+if not errorlevel 1 exit /b 0
+
+:start_ui
 echo ============================================================
-echo   SA:COOP 0.3.5 + Видеофикс для GTA San Andreas 1.0
+echo   SA:COOP 0.3.5 + Видеофикс + Фикс мышки + Ping Boost
 echo ============================================================
 echo.
+if "%IS_ADMIN%"=="0" echo [i] Запущено без прав администратора: системный буст сети будет пропущен.
+echo.
 
-rem 1. Ensure SA:COOP files exist next to install.bat (download from GitHub Release if needed)
+rem 1. Ensure SA:COOP files exist next to install.bat
 if exist "%SRC_DIR%\coop.asi" if exist "%SRC_DIR%\coop\loader\vorbisFile.dll" goto find_game
 
-echo [1/4] Файлы SA:COOP не найдены рядом с install.bat.
+echo [1/5] Файлы SA:COOP не найдены рядом с install.bat.
 echo       Скачиваю архив %ASSET_NAME% с GitHub...
 echo.
 set "TMP_ZIP=%TEMP%\%ASSET_NAME%"
@@ -59,9 +85,9 @@ if not exist "%SRC_DIR%\coop.asi" (
 
 :find_game
 set "IN_GAME=0"
-if not "%~1"=="" (
-    if exist "%~1\models\gta3.img" if exist "%~1\gta_sa.exe" (
-        set "GAME_DIR=%~1"
+if defined ARG_DIR (
+    if exist "%ARG_DIR%\models\gta3.img" if exist "%ARG_DIR%\gta_sa.exe" (
+        set "GAME_DIR=%ARG_DIR%"
         goto check_game_ok
     )
 )
@@ -71,11 +97,10 @@ if exist "%SRC_DIR%\models\gta3.img" if exist "%SRC_DIR%\gta_sa.exe" (
     goto check_game_ok
 )
 
-echo [2/4] Укажите папку с оригинальной GTA San Andreas 1.0 (где лежит gta_sa.exe).
+echo [2/5] Укажите папку с оригинальной GTA San Andreas 1.0 (где лежит gta_sa.exe).
 echo       Можно просто перетащить папку в это окно и нажать Enter.
 echo.
 
-rem Show auto-detected GTA SA folders as hints
 for %%R in ("%USERPROFILE%\Desktop" "C:\Games" "D:\Games" "E:\Games" "C:\Program Files (x86)") do (
     if exist "%%~R" (
         for /d %%D in ("%%~R\*GTA*") do (
@@ -117,7 +142,7 @@ echo.
 
 if "%IN_GAME%"=="1" goto install_loader
 
-echo [2/4] Копирую файлы SA:COOP в папку игры...
+echo [2/5] Копирую файлы SA:COOP в папку игры...
 copy /y "%SRC_DIR%\coop.asi" "%GAME_DIR%\coop.asi" >nul
 if errorlevel 1 goto copy_fail
 if exist "%SRC_DIR%\Инструкция.txt" copy /y "%SRC_DIR%\Инструкция.txt" "%GAME_DIR%\Инструкция.txt" >nul
@@ -126,7 +151,7 @@ robocopy "%SRC_DIR%\coop" "%GAME_DIR%\coop" /E /NFL /NDL /NJH /NJS /NC /NS /NP >
 if errorlevel 8 goto copy_fail
 
 :install_loader
-echo [3/4] Проверяю и устанавливаю загрузчик ASI (vorbisFile.dll)...
+echo [3/5] Проверяю и устанавливаю загрузчик ASI (vorbisFile.dll)...
 if exist "%GAME_DIR%\vorbisHooked.dll" (
     findstr /m /c:"vorbisfile.dll" "%GAME_DIR%\vorbisHooked.dll" >nul
     if errorlevel 1 (
@@ -134,20 +159,20 @@ if exist "%GAME_DIR%\vorbisHooked.dll" (
         if not errorlevel 1 goto restore_loader
     )
     echo       Загрузчик ASI уже установлен.
-    goto apply_fix
+    goto apply_patches
 )
 
 if not exist "%GAME_DIR%\vorbisFile.dll" (
-    echo [!] В папке игры нет vorbisFile.dll. Копирую загрузчик напрямую...
     copy /y "%GAME_DIR%\coop\loader\vorbisFile.dll" "%GAME_DIR%\vorbisFile.dll" >nul
     if errorlevel 1 goto copy_fail
-    goto apply_fix
+    echo       Загрузчик ASI скопирован.
+    goto apply_patches
 )
 
 findstr /m /c:"vorbisfile.dll" "%GAME_DIR%\vorbisFile.dll" >nul
 if errorlevel 1 (
     echo       Обнаружен сторонний загрузчик ASI, оставляю его.
-    goto apply_fix
+    goto apply_patches
 )
 
 ren "%GAME_DIR%\vorbisFile.dll" vorbisHooked.dll
@@ -158,7 +183,7 @@ if errorlevel 1 (
     goto copy_fail
 )
 echo       Загрузчик ASI установлен, оригинал сохранён как vorbisHooked.dll.
-goto apply_fix
+goto apply_patches
 
 :restore_loader
 del /f /q "%GAME_DIR%\vorbisFile.dll" >nul 2>&1
@@ -167,14 +192,23 @@ ren "%GAME_DIR%\vorbisHooked.dll" vorbisFile.dll
 if errorlevel 1 goto copy_fail
 echo       Прежний сторонний загрузчик ASI возвращён на место.
 
-:apply_fix
-echo [4/4] Применяю фикс видеорежима (gta_sa.exe + gta_sa.set)...
+:apply_patches
+echo [4/5] Применяю фикс видеорежима, фикс мышки/камеры и буст ENet (1 мс)...
 set "SA_GAME_DIR=%GAME_DIR%"
-powershell -NoProfile -ExecutionPolicy Bypass -Command "$exe=Join-Path $env:SA_GAME_DIR 'gta_sa.exe'; $eb=[IO.File]::ReadAllBytes($exe); $h=0x3456A1; $c=0x456180; $orig=[byte[]]@(0x8B,0x0D,0x20,0x68,0xBA,0x00,0x83,0x3C,0x88,0x00); $patched=[byte[]]@(0xE9,0xDA,0x0A,0x11,0x00,0x90,0x90,0x90,0x90,0x90); $eq={param($a,$o,$b) for($i=0;$i -lt $b.Length;$i++){if($a[$o+$i] -ne $b[$i]){return $false}} return $true}; if($eb.Length -eq 14383616 -and (& $eq $eb $h $orig)){ $z=$true; for($i=0;$i -lt 32;$i++){if($eb[$c+$i] -ne 0){$z=$false}}; if($z){ $cave=[byte[]]@(0x50,0xE8,0x3A,0xBF,0xF9,0xFF,0x8B,0x0D,0x20,0x68,0xBA,0x00,0x3B,0xC8,0x58,0x0F,0x83,0xCD,0xF5,0xEE,0xFF,0x83,0x3C,0x88,0x00,0xE9,0x0D,0xF5,0xEE,0xFF); [Array]::Copy($patched,0,$eb,$h,$patched.Length); [Array]::Copy($cave,0,$eb,$c,$cave.Length); [IO.File]::WriteAllBytes($exe,$eb); Write-Host '      gta_sa.exe: видеофикс psSelectDevice установлен.' } else { Write-Host '      gta_sa.exe: область патча занята, пропуск.' } } elseif($eb.Length -eq 14383616 -and (& $eq $eb $h $patched)){ Write-Host '      gta_sa.exe: видеофикс уже установлен.' } else { Write-Host '      gta_sa.exe: нестандартный exe, бинарный патч пропущен.' }; $setPath=Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'GTA San Andreas User Files\gta_sa.set'; if(Test-Path $setPath){ $sb=[IO.File]::ReadAllBytes($setPath); if($sb.Length -eq 2900 -and ([BitConverter]::ToInt32($sb,0xB36) -ne 0)){ $sb[0xB36]=0;$sb[0xB37]=0;$sb[0xB38]=0;$sb[0xB39]=0; [IO.File]::WriteAllBytes($setPath,$sb); Write-Host '      gta_sa.set: сохранённый видеорежим сброшен на 0.' } }"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$exe=Join-Path $env:SA_GAME_DIR 'gta_sa.exe'; $eb=[IO.File]::ReadAllBytes($exe); $eq={param($a,$o,$b) for($i=0;$i -lt $b.Length;$i++){if($a[$o+$i] -ne $b[$i]){return $false}} return $true}; $ch=$false; if($eb.Length -eq 14383616){ $h=0x3456A1; $c=0x456180; $origV=[byte[]]@(0x8B,0x0D,0x20,0x68,0xBA,0x00,0x83,0x3C,0x88,0x00); $patV=[byte[]]@(0xE9,0xDA,0x0A,0x11,0x00,0x90,0x90,0x90,0x90,0x90); if(& $eq $eb $h $origV){ $z=$true; for($i=0;$i -lt 32;$i++){if($eb[$c+$i] -ne 0){$z=$false}}; if($z){ $cave=[byte[]]@(0x50,0xE8,0x3A,0xBF,0xF9,0xFF,0x8B,0x0D,0x20,0x68,0xBA,0x00,0x3B,0xC8,0x58,0x0F,0x83,0xCD,0xF5,0xEE,0xFF,0x83,0x3C,0x88,0x00,0xE9,0x0D,0xF5,0xEE,0xFF); [Array]::Copy($patV,0,$eb,$h,$patV.Length); [Array]::Copy($cave,0,$eb,$c,$cave.Length); $ch=$true; Write-Host '      gta_sa.exe: видеофикс psSelectDevice установлен.' } } elseif(& $eq $eb $h $patV){ Write-Host '      gta_sa.exe: видеофикс уже установлен.' }; $m1=0x345DAF; $origM1=[byte[]]@(0x1B,0xC0,0x83,0xC0,0x06); $patM1=[byte[]]@(0xB8,0x06,0x00,0x00,0x00); if(& $eq $eb $m1 $origM1){ [Array]::Copy($patM1,0,$eb,$m1,$patM1.Length); $ch=$true; Write-Host '      gta_sa.exe: фикс мышки psMouseInit (DISCL_NONEXCLUSIVE) установлен.' } elseif(& $eq $eb $m1 $patM1){ Write-Host '      gta_sa.exe: фикс мышки psMouseInit уже установлен.' }; $m2=0x346338; if($eb[$m2] -eq 0x74 -and $eb[$m2+1] -eq 0xEA){ $eb[$m2]=0x90; $eb[$m2+1]=0x90; $ch=$true; Write-Host '      gta_sa.exe: фикс зависания мышки (DIERR_INPUTLOST) установлен.' }; if($ch){ [IO.File]::WriteAllBytes($exe,$eb) } } else { Write-Host '      gta_sa.exe: нестандартный размер exe, бинарные патчи пропущены.' }; $asi=Join-Path $env:SA_GAME_DIR 'coop.asi'; if(Test-Path $asi){ $ab=[IO.File]::ReadAllBytes($asi); $ac=$false; if($ab[0x1394B4] -eq 0x6A -and $ab[0x1394B5] -eq 0x02){$ab[0x1394B5]=1;$ac=$true}; if($ab[0x1387D3] -eq 0x6A -and $ab[0x1387D4] -eq 0x32){$ab[0x1387D4]=5;$ac=$true}; if($ab[0x138FDC] -eq 0x6A -and $ab[0x138FDD] -eq 0x32){$ab[0x138FDD]=5;$ac=$true}; if($ac){[IO.File]::WriteAllBytes($asi,$ab); Write-Host '      coop.asi: ENet опрос ускорен (1 мс).' } else { Write-Host '      coop.asi: ENet ускорение уже активно.' } }; $srv=Join-Path $env:SA_GAME_DIR 'coop\coop-server.exe'; if(Test-Path $srv){ $sb2=[IO.File]::ReadAllBytes($srv); if($sb2[0x6159] -eq 0x6A -and $sb2[0x615A] -eq 0x05){$sb2[0x615A]=1; [IO.File]::WriteAllBytes($srv,$sb2); Write-Host '      coop-server.exe: ENet опрос ускорен (5 мс -> 1 мс).' } }; $setPath=Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'GTA San Andreas User Files\gta_sa.set'; if(Test-Path $setPath){ $sb=[IO.File]::ReadAllBytes($setPath); if($sb.Length -eq 2900){ $sc=$false; if([BitConverter]::ToInt32($sb,0xB36) -ne 0){ $sb[0xB36]=0;$sb[0xB37]=0;$sb[0xB38]=0;$sb[0xB39]=0;$sc=$true; Write-Host '      gta_sa.set: сохранённый видеорежим сброшен на 0.' }; if($sb[0xB3A] -ne 0){ $sb[0xB3A]=0;$sc=$true; Write-Host '      gta_sa.set: управление переключено на Мышь + Клавиатура (камера мышкой включена).' }; if($sc){ [IO.File]::WriteAllBytes($setPath,$sb) } } }"
 
+echo [5/5] Системный буст пинга (отключение троттлинга Windows, QoS, фаервол)...
+if "%IS_ADMIN%"=="0" (
+    echo       Пропущено ^(нужны права администратора для реестра, адаптера и фаервола^).
+    goto done_ok
+)
+
+powershell -NoProfile -ExecutionPolicy Bypass -Command "$mm='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'; if(Test-Path $mm){ Set-ItemProperty -Path $mm -Name 'NetworkThrottlingIndex' -Value ([uint32]::MaxValue) -Type DWord -Force; Set-ItemProperty -Path $mm -Name 'SystemResponsiveness' -Value 0 -Type DWord -Force; Write-Host '      Windows NetworkThrottlingIndex отключён, SystemResponsiveness = 0.' }; Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object {$_.Status -eq 'Up'} | ForEach-Object { $n=$_.Name; foreach($kw in @('*InterruptModeration','*EEE','GreenEthernet','PowerSavingMode')){ Set-NetAdapterAdvancedProperty -Name $n -RegistryKeyword $kw -RegistryValue 0 -NoRestart -ErrorAction SilentlyContinue }; Write-Host ('      Сетевой адаптер ' + $n + ': оптимизирован для минимальной задержки.') }; $exe=Join-Path $env:SA_GAME_DIR 'gta_sa.exe'; $srv=Join-Path $env:SA_GAME_DIR 'coop\coop-server.exe'; foreach($rn in @('SA-COOP-Game-In','SA-COOP-Game-Out','SA-COOP-Server-In','SA-COOP-Server-Out','SA-COOP-UDP-7788-In','SA-COOP-UDP-7788-Out')){ Remove-NetFirewallRule -DisplayName $rn -ErrorAction SilentlyContinue }; New-NetFirewallRule -DisplayName 'SA-COOP-Game-In' -Direction Inbound -Program $exe -Action Allow -Profile Any -ErrorAction SilentlyContinue | Out-Null; New-NetFirewallRule -DisplayName 'SA-COOP-Game-Out' -Direction Outbound -Program $exe -Action Allow -Profile Any -ErrorAction SilentlyContinue | Out-Null; New-NetFirewallRule -DisplayName 'SA-COOP-Server-In' -Direction Inbound -Program $srv -Action Allow -Profile Any -ErrorAction SilentlyContinue | Out-Null; New-NetFirewallRule -DisplayName 'SA-COOP-Server-Out' -Direction Outbound -Program $srv -Action Allow -Profile Any -ErrorAction SilentlyContinue | Out-Null; New-NetFirewallRule -DisplayName 'SA-COOP-UDP-7788-In' -Direction Inbound -Protocol UDP -LocalPort 7788 -Action Allow -Profile Any -ErrorAction SilentlyContinue | Out-Null; New-NetFirewallRule -DisplayName 'SA-COOP-UDP-7788-Out' -Direction Outbound -Protocol UDP -LocalPort 7788 -Action Allow -Profile Any -ErrorAction SilentlyContinue | Out-Null; Write-Host '      Брандмауэр Windows: правила для gta_sa.exe, coop-server.exe и UDP 7788 добавлены.'; if(Get-Command New-NetQosPolicy -ErrorAction SilentlyContinue){ Remove-NetQosPolicy -Name 'SA-COOP-Game-DSCP' -Confirm:$false -ErrorAction SilentlyContinue; Remove-NetQosPolicy -Name 'SA-COOP-Server-DSCP' -Confirm:$false -ErrorAction SilentlyContinue; New-NetQosPolicy -Name 'SA-COOP-Game-DSCP' -AppPathNameMatchCondition 'gta_sa.exe' -IPProtocolMatchCondition UDP -DSCPAction 46 -ErrorAction SilentlyContinue | Out-Null; New-NetQosPolicy -Name 'SA-COOP-Server-DSCP' -AppPathNameMatchCondition 'coop-server.exe' -IPProtocolMatchCondition UDP -DSCPAction 46 -ErrorAction SilentlyContinue | Out-Null; Write-Host '      QoS DSCP 46 для UDP-пакетов игры активирован.' }"
+
+:done_ok
 echo.
 echo ============================================================
-echo   Готово! Игра и SA:COOP полностью установлены.
+echo   Готово! Игра, мышка/камера, SA:COOP и буст пинга установлены.
 echo   Запуск: "%GAME_DIR%\gta_sa.exe" (окно коопа — клавиша F9)
 echo ============================================================
 echo.
