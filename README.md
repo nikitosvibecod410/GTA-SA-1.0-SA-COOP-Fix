@@ -21,7 +21,7 @@
    - Полностью снимает принудительный лимит FPS (`0x00748D6A` + `Frame Limiter = OFF` в `gta_sa.set`, работает без ограничений и в игре, и в кат-сценах, и в ритм-миссиях).
    - **Lowrider (*Cesar Vialpando* и свободные баттлы)**: включает поддержку обычных стрелочек (`↑ ↓ ← →`) наряду с Numpad `8/2/4/6`, не ломая самолёты и мотоциклы.
    - **Плавание и ныряние (*Amphibious Assault*, *The Da Nang Thang*)**: фиксит скорость плавания и погружения под воду при 100–300+ FPS (`CTaskSimpleSwim::ProcessControlAI`).
-   - **Миссия Zero *Supply Lines*, *Dam Jump* и *Vigilante***: исправлен расход топлива RC-самолётика и таймеры `main.scm` под любой FPS через `ms_fTimeStep`.
+   - **Скрипты миссий *Dam Jump*, *Vigilante* и *A Home In The Hills***: исправлены покадровые таймеры и движение камеры в `main.scm` под любой FPS через `ms_fTimeStep`.
 4. **Фикс мышки и вращения камеры**:
    - Переключает `gta_sa.set` на управление **Мышь + Клавиатура** (`m_nControlMethod = 0`, если был включён Joypad).
    - Патчит `psMouseInit` в `gta_sa.exe` на `DISCL_NONEXCLUSIVE | DISCL_FOREGROUND` (исправляет залипание и отказ мышки после `Esc` / `Alt-Tab` / меню `F9` на Windows 10/11).
