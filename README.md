@@ -25,7 +25,7 @@
 4. **Фикс мышки и вращения камеры**:
    - Переключает `gta_sa.set` на управление **Мышь + Клавиатура** (`m_nControlMethod = 0`, если был включён Joypad) и гарантирует рабочую чувствительность мышки.
    - Патчит `psMouseInit` в `gta_sa.exe` на `DISCL_NONEXCLUSIVE | DISCL_FOREGROUND` и убирает блокировку обновления при сбое DirectInput (`0x0053F40A`).
-   - Заменяет чтение осей и кликов мышки в `psGetMouseState` (`0x00746ED0` -> `0x01570A60`) на прямой Win32 `GetCursorPos` + центрирование `SetCursorPos` с защитой от DPI-дрейфа и поддержкой `GetAsyncKeyState` (камера и клики работают с первого запуска без сбоев DirectInput 8 на Windows 10/11).
+   - Заменяет чтение осей и кликов мышки в `psGetMouseState` (`0x00746ED0` -> `0x01570A60`) на прямой Win32 `GetCursorPos` + центрирование `SetCursorPos` с защитой от DPI-дрейфа и поддержкой `GetAsyncKeyState`, а при открытии меню паузы (`Esc`, `CMenuManager::m_bMenuActive != 0`) отключает центрирование, чтобы курсор свободно двигался по меню (камера, меню и клики работают с первого запуска без сбоев DirectInput 8 на Windows 10/11).
 5. **Буст пинга и снижение задержки (Ping Boost)**:
    - Уменьшает таймауты сетевого опроса ENet в `coop.asi` (`2 мс -> 1 мс`, рукопожатие `50 мс -> 5 мс`) и `coop-server.exe` (`5 мс -> 1 мс`).
    - Отключает системное ограничение пакетов Windows (`NetworkThrottlingIndex = 0xFFFFFFFF`, `SystemResponsiveness = 0`).
